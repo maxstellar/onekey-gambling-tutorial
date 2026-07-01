@@ -1,0 +1,29 @@
+<!doctype html>
+<head>
+  <script>
+    let random_number = 0;
+    document.addEventListener("keydown", (event) => {
+      if (event.key == "o") {
+        random_number = Math.floor(Math.random() * 11);
+        alert(random_number);
+      }
+    });
+  </script>
+  <style>
+    body {
+      background-color: skyblue;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+    }
+    h1 {
+      color: black;
+      font-size: 67px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Hello!</h1>
+</body>
