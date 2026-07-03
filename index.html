@@ -1,29 +1,241 @@
 <!doctype html>
-<head>
-  <script>
-    let random_number = 0;
-    document.addEventListener("keydown", (event) => {
-      if (event.key == "o") {
-        random_number = Math.floor(Math.random() * 11);
-        alert(random_number);
+<html>
+  <head>
+    <style>
+      @font-face {
+        font-family: "Phantom Sans";
+        src:
+          url("https://assets.hackclub.com/fonts/Phantom_Sans_0.7/Regular.woff")
+            format("woff"),
+          url("https://assets.hackclub.com/fonts/Phantom_Sans_0.7/Regular.woff2")
+            format("woff2");
+        font-weight: normal;
+        font-style: normal;
+        font-display: swap;
       }
-    });
-  </script>
-  <style>
-    body {
-      background-color: skyblue;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      height: 100vh;
-      margin: 0;
-    }
-    h1 {
-      color: black;
-      font-size: 67px;
-    }
-  </style>
-</head>
-<body>
-  <h1>Hello!</h1>
-</body>
+      @font-face {
+        font-family: "Phantom Sans";
+        src:
+          url("https://assets.hackclub.com/fonts/Phantom_Sans_0.7/Italic.woff")
+            format("woff"),
+          url("https://assets.hackclub.com/fonts/Phantom_Sans_0.7/Italic.woff2")
+            format("woff2");
+        font-weight: normal;
+        font-style: italic;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Phantom Sans";
+        src:
+          url("https://assets.hackclub.com/fonts/Phantom_Sans_0.7/Bold.woff")
+            format("woff"),
+          url("https://assets.hackclub.com/fonts/Phantom_Sans_0.7/Bold.woff2")
+            format("woff2");
+        font-weight: bold;
+        font-style: normal;
+        font-display: swap;
+      }
+
+      body {
+        background-color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100vh;
+        margin: 0;
+        flex-direction: column;
+        gap: 1rem;
+      }
+      h1 {
+        color: black;
+        font-size: 67px;
+        font-family: Phantom Sans;
+        margin-bottom: 0;
+      }
+      #holdbar {
+        width: 220px;
+        height: 64px;
+        position: relative;
+        overflow: hidden;
+        opacity: 0;
+        transition: opacity 0.4s ease;
+      }
+      #holdbar.active {
+        opacity: 1;
+        transition: opacity 0.15s ease;
+      }
+      #holdfill {
+        position: absolute;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 0%;
+        background-color: black;
+      }
+      #rolltext {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-family: Phantom Sans;
+        font-size: 36px;
+        letter-spacing: 2px;
+        opacity: 0;
+        transition: opacity 0.25s ease;
+        font-weight: bold;
+      }
+      #rolltext.show {
+        opacity: 1;
+      }
+      #toast {
+        position: fixed;
+        bottom: 40px;
+        left: 50%;
+        transform: translate(-50%, 30px);
+        background-color: black;
+        color: white;
+        font-family: Phantom Sans;
+        text-align: center;
+        padding: 18px 36px;
+        border-radius: 14px;
+        opacity: 0;
+        pointer-events: none;
+        transition:
+          opacity 0.3s ease,
+          transform 0.3s ease;
+      }
+      #toast.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+      #toast-title {
+        display: block;
+        font-size: 28px;
+        font-weight: bold;
+      }
+      #toast-chance {
+        display: block;
+        font-size: 20px;
+        opacity: 0.75;
+        margin-top: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <img id="baby" src="" />
+    <h1 id="display">Press "o" to start</h1>
+    <div id="holdbar">
+      <div id="holdfill"></div>
+      <span id="rolltext">roll</span>
+    </div>
+    <div id="toast">
+      <span id="toast-title"></span>
+      <span id="toast-chance"></span>
+    </div>
+    <script>
+      const baby = document.getElementById("baby");
+      const holdbar = document.getElementById("holdbar");
+      const holdfill = document.getElementById("holdfill");
+      const rolltext = document.getElementById("rolltext");
+      const toast = document.getElementById("toast");
+      const toastTitle = document.getElementById("toast-title");
+      const toastChance = document.getElementById("toast-chance");
+      let random_number = 0;
+      const HOLD_THRESHOLD = 500;
+      const SHOW_DELAY = 60;
+      const TOAST_DURATION = 3000;
+      const FADE_DURATION = 400;
+      let pressStart = 0;
+      let rafId = null;
+      let toastTimer = null;
+      let fadeTimer = null;
+
+      function updateBar() {
+        const elapsed = Date.now() - pressStart;
+        if (elapsed >= SHOW_DELAY) {
+          holdbar.classList.add("active");
+        }
+        const progress = Math.min(elapsed / HOLD_THRESHOLD, 1);
+        holdfill.style.width = progress * 100 + "%";
+        if (progress >= 1) {
+          rolltext.classList.add("show");
+        }
+        rafId = requestAnimationFrame(updateBar);
+      }
+
+      function resetBar(fade) {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        clearTimeout(fadeTimer);
+        holdbar.classList.remove("active");
+        if (fade) {
+          fadeTimer = setTimeout(() => {
+            rolltext.classList.remove("show");
+            holdfill.style.width = "0%";
+          }, FADE_DURATION);
+        } else {
+          rolltext.classList.remove("show");
+          holdfill.style.width = "0%";
+        }
+      }
+
+      function showToast(title, chance) {
+        toastTitle.innerHTML = title;
+        toastChance.innerHTML = chance;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove("show");
+        }, TOAST_DURATION);
+      }
+
+      function tapAction() {}
+
+      function holdAction() {
+        random_number = Math.floor(Math.random() * 100) + 1;
+        if (random_number <= 50) {
+          showToast("You got a niche chinese baby!", "50% chance");
+          baby.src = "";
+        } else if (random_number <= 75) {
+          showToast("You got a niche german baby!", "25% chance");
+        } else if (random_number <= 85) {
+          showToast("You got a niche mexican baby!", "10% chance");
+        } else if (random_number <= 92) {
+          showToast("You got a niche american baby!", "7% chance");
+        } else if (random_number <= 99) {
+          showToast("You got a niche japanese baby!", "7% chance");
+        } else if (random_number == 100) {
+          showToast("You got a niche nonbinary baby!", "1% chance");
+        }
+      }
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key == "o" && !event.repeat) {
+          clearTimeout(fadeTimer);
+          pressStart = Date.now();
+          rafId = requestAnimationFrame(updateBar);
+        }
+      });
+
+      document.addEventListener("keyup", (event) => {
+        if (event.key == "o") {
+          const heldFor = Date.now() - pressStart;
+          const filled = heldFor >= HOLD_THRESHOLD;
+          resetBar(filled);
+          if (filled) {
+            holdAction();
+          } else {
+            tapAction();
+          }
+        }
+      });
+    </script>
+  </body>
+</html>
