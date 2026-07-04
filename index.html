@@ -1,6 +1,8 @@
 <!doctype html>
 <html>
   <head>
+    <title>niche baby rng</title>
+    <link rel="icon" type="image/png" href="baby.png" />
     <style>
       @font-face {
         font-family: "Phantom Sans";
@@ -41,16 +43,46 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        height: 100vh;
+        min-height: 100vh;
         margin: 0;
         flex-direction: column;
         gap: 1rem;
+        padding: 2rem 0;
+        box-sizing: border-box;
+      }
+      #baby-strip {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        padding: 10px;
+        background: white;
+        z-index: 10;
+      }
+      #baby-strip img {
+        width: 90px;
+        height: 90px;
+        object-fit: cover;
+        border-radius: 10px;
+      }
+      #baby-strip img.grayed {
+        filter: grayscale(100%) brightness(0.4);
+      }
+      #subtitle {
+        font-family: Phantom Sans;
+        font-size: 24px;
+        color: black;
+        margin: -0.5rem 0 0;
+        min-height: 1.2em;
       }
       h1 {
         color: black;
         font-size: 67px;
         font-family: Phantom Sans;
-        margin-bottom: 0;
+        margin-bottom: 24px;
       }
       #holdbar {
         width: 220px;
@@ -58,7 +90,7 @@
         position: relative;
         overflow: hidden;
         opacity: 0;
-        transition: opacity 0.4s ease;
+        transition: opacity 0.25s ease;
       }
       #holdbar.active {
         opacity: 1;
@@ -86,7 +118,7 @@
         font-size: 36px;
         letter-spacing: 2px;
         opacity: 0;
-        transition: opacity 0.25s ease;
+        transition: opacity 0.2s ease;
         font-weight: bold;
       }
       #rolltext.show {
@@ -100,8 +132,11 @@
         background-color: black;
         color: white;
         font-family: Phantom Sans;
-        text-align: center;
-        padding: 18px 36px;
+        text-align: left;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        padding: 16px 28px;
         border-radius: 14px;
         opacity: 0;
         pointer-events: none;
@@ -112,6 +147,13 @@
       #toast.show {
         opacity: 1;
         transform: translate(-50%, 0);
+        animation: toast-in 0.3s ease;
+      }
+      @keyframes toast-in {
+        from {
+          opacity: 0;
+          transform: translate(-50%, 30px);
+        }
       }
       #toast-title {
         display: block;
@@ -124,18 +166,43 @@
         opacity: 0.75;
         margin-top: 4px;
       }
+      #toast-img {
+        width: 72px;
+        height: 72px;
+        object-fit: cover;
+        border-radius: 10px;
+        flex-shrink: 0;
+      }
+      #toast.error #toast-title {
+        color: #ff4444;
+      }
+      #toast.error #toast-img {
+        display: none;
+      }
     </style>
   </head>
   <body>
+    <div id="baby-strip">
+      <img src="chinese.png" alt="chinese baby" class="grayed" />
+      <img src="german.png" alt="german baby" class="grayed" />
+      <img src="mexican.png" alt="mexican baby" class="grayed" />
+      <img src="american.png" alt="american baby" class="grayed" />
+      <img src="japanese.png" alt="japanese baby" class="grayed" />
+      <img src="nonbinary.png" alt="nonbinary baby" class="grayed" />
+    </div>
     <img id="baby" src="" />
-    <h1 id="display">Press "o" to start</h1>
+    <h1 id="display">Tap "o" to start</h1>
+    <p id="subtitle"></p>
     <div id="holdbar">
       <div id="holdfill"></div>
       <span id="rolltext">roll</span>
     </div>
     <div id="toast">
-      <span id="toast-title"></span>
-      <span id="toast-chance"></span>
+      <div id="toast-text">
+        <span id="toast-title"></span>
+        <span id="toast-chance"></span>
+      </div>
+      <img id="toast-img" src="" alt="" />
     </div>
     <script>
       const baby = document.getElementById("baby");
@@ -145,12 +212,16 @@
       const toast = document.getElementById("toast");
       const toastTitle = document.getElementById("toast-title");
       const toastChance = document.getElementById("toast-chance");
+      const toastImg = document.getElementById("toast-img");
+      const subtitle = document.getElementById("subtitle");
       let random_number = 0;
       const HOLD_THRESHOLD = 500;
-      const SHOW_DELAY = 60;
+      const SHOW_DELAY = 100;
       const TOAST_DURATION = 3000;
-      const FADE_DURATION = 400;
+      const FADE_DURATION = 250;
       let pressStart = 0;
+      let coins = 0;
+      let hasRolled = false;
       let rafId = null;
       let toastTimer = null;
       let fadeTimer = null;
@@ -186,33 +257,88 @@
         }
       }
 
-      function showToast(title, chance) {
+      function showToast(title, chance, img) {
         toastTitle.innerHTML = title;
         toastChance.innerHTML = chance;
+        toastImg.src = img;
+        const stripImg = document.querySelector(
+          `#baby-strip img[src="${img}"]`,
+        );
+        if (stripImg) stripImg.classList.remove("grayed");
+        toast.classList.remove("show", "error");
+        void toast.offsetWidth;
         toast.classList.add("show");
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => {
-          toast.classList.remove("show");
+          toast.classList.remove("show", "error");
         }, TOAST_DURATION);
       }
 
-      function tapAction() {}
+      function tapAction() {
+        coins += 1;
+        display.innerHTML = "🪙 " + coins;
+        if (coins >= 10 && !hasRolled) {
+          subtitle.innerHTML = 'hold "o" to roll for a baby';
+        }
+      }
+
+      function showError(msg) {
+        toastTitle.innerHTML = msg;
+        toastChance.innerHTML = "";
+        toast.classList.remove("show", "error");
+        void toast.offsetWidth;
+        toast.classList.add("show", "error");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove("show", "error");
+        }, TOAST_DURATION);
+      }
 
       function holdAction() {
+        if (coins < 10) {
+          showError("rolls cost 10 🪙");
+          return;
+        }
+        coins -= 10;
+        display.innerHTML = "🪙 " + coins;
+        if (!hasRolled) {
+          hasRolled = true;
+          subtitle.innerHTML = "";
+        }
         random_number = Math.floor(Math.random() * 100) + 1;
         if (random_number <= 50) {
-          showToast("You got a niche chinese baby!", "50% chance");
+          showToast(
+            "You got a niche chinese baby!",
+            "50% chance",
+            "chinese.png",
+          );
           baby.src = "";
         } else if (random_number <= 75) {
-          showToast("You got a niche german baby!", "25% chance");
+          showToast("You got a niche german baby!", "25% chance", "german.png");
         } else if (random_number <= 85) {
-          showToast("You got a niche mexican baby!", "10% chance");
+          showToast(
+            "You got a niche mexican baby!",
+            "10% chance",
+            "mexican.png",
+          );
         } else if (random_number <= 92) {
-          showToast("You got a niche american baby!", "7% chance");
+          showToast(
+            "You got a niche american baby!",
+            "7% chance",
+            "american.png",
+          );
         } else if (random_number <= 99) {
-          showToast("You got a niche japanese baby!", "7% chance");
+          showToast(
+            "You got a niche japanese baby!",
+            "7% chance",
+            "japanese.png",
+          );
         } else if (random_number == 100) {
-          showToast("You got a niche nonbinary baby!", "1% chance");
+          showToast(
+            "You got a niche nonbinary baby!",
+            "1% chance",
+            "nonbinary.png",
+          );
         }
       }
 
